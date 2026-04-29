@@ -16,7 +16,18 @@ client = OpenAI(
 )
 
 
+def clean_text(text: str) -> str:
+    if not isinstance(text, str):
+        return text
+
+    # 깨진 유니코드 surrogate 문자 제거
+    return text.encode("utf-8", "ignore").decode("utf-8", "ignore")
+
+
 def ask_llm(system_prompt: str, user_prompt: str) -> str:
+    system_prompt = clean_text(system_prompt)
+    user_prompt = clean_text(user_prompt)
+
     response = client.chat.completions.create(
         model=MODEL,
         messages=[
@@ -25,4 +36,10 @@ def ask_llm(system_prompt: str, user_prompt: str) -> str:
         ],
         temperature=0.7,
     )
-    return response.choices[0].message.content.strip()
+
+    content = response.choices[0].message.content
+
+    if content is None:
+        return ""
+
+    return clean_text(content).strip()

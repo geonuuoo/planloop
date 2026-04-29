@@ -60,6 +60,14 @@ OPENAI_API_KEY=your_openrouter_api_key
 
 ---
 
+### 테스트 실행
+
+```bash
+python -m pytest
+```
+
+---
+
 ## 사용 기술
 
 * Python
@@ -76,6 +84,7 @@ OPENAI_API_KEY=your_openrouter_api_key
 | openai        | LLM API 호출 | 다양한 모델을 쉽게 사용할 수 있음    |
 | python-dotenv | 환경 변수 관리   | API 키를 안전하게 관리         |
 | pandas        | 데이터 분석     | 일정 데이터를 구조화하고 통계 분석 가능 |
+| pytest        | 테스트 실행     | 코드 기능 검증 자동화 |
 
 ### 대안 기술
 

@@ -66,7 +66,8 @@ def main():
         "content": speak_planner(user_input, plan)
     })
 
-    max_iterations = 5
+    min_iterations = 4
+    max_iterations = 8
     prev_score = None
     prev_issues = None
     prev_plan_text = None
@@ -76,9 +77,13 @@ def main():
 
         score, issues = evaluate_plan(plan)
 
+        eval_text = speak_evaluator(score, issues, plan)
+        if i < min_iterations:
+            eval_text += " 현재 계획도 좋지만, 최상의 계획을 위해 에이전트들이 추가 논의를 이어갑니다."
+
         conversation.append({
             "agent": "Evaluator",
-            "content": speak_evaluator(score, issues, plan) + f" (score={score})"
+            "content": eval_text + f" (score={score})"
         })
 
         print_conversation(conversation)
@@ -92,15 +97,19 @@ def main():
             same_issues = (issues == prev_issues)
             same_plan = (current_plan_text == prev_plan_text)
 
-            # 충분히 좋고(80 이상) 더 이상 개선되지 않으면 종료
-            if score >= 80 and (same_score or same_issues or same_plan):
-                print("에이전트들이 충분히 좋은 결과를 도출했습니다. 계획이 충분히 개선되어 여기서 마무리합니다.")
-                break
+            # 최소 토론 횟수 전에는 종료하지 않음
+            if i >= min_iterations:
+                if score >= 95:
+                    print("에이전트들이 충분한 토론을 거쳐 최상의 계획을 도출했습니다.")
+                    break
 
-            # 최고 점수면 바로 종료
-            if score >= 95:
-                print("에이전트들이 충분히 좋은 결과를 도출했습니다. 계획이 충분히 개선되어 여기서 마무리합니다.")
-                break
+                if score >= 90 and (same_score or same_issues or same_plan):
+                    print("에이전트들이 충분한 토론을 거쳐 좋은 계획을 도출했습니다.")
+                    break
+
+                if score >= 85 and same_issues and same_plan:
+                    print("에이전트들이 충분히 토론했지만 더 이상 개선점이 없어 마무리합니다.")
+                    break
 
         prev_score = score
         prev_issues = issues

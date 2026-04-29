@@ -7,48 +7,56 @@ def evaluate_plan(plan: dict):
 
     total_tasks = len(tasks)
 
-    # 전체 일정 개수 기준
-    if total_tasks > 30:
-        issues.append("일정 개수가 과도하게 많음")
-    elif total_tasks > 24:
-        issues.append("일정 개수가 다소 많음")
+    support_keywords = [
+        "휴식", "쉬는", "break", "카페", "점심", "저녁", "식사",
+        "이동", "준비", "정리", "마무리", "자유 시간", "개인 시간", "취침"
+    ]
 
-    # 하루별 일정 개수 계산
-    day_counts = {}
+    # 보조 활동 제외 핵심 활동
+    core_tasks = []
     for task in tasks:
-        time_text = task.get("time", "").strip()
-        if time_text:
-            day = time_text.split()[0]
-        else:
-            day = "unknown"
-        day_counts[day] = day_counts.get(day, 0) + 1
+        activity = task.get("activity", "").lower()
+        is_support = any(keyword.lower() in activity for keyword in support_keywords)
 
-    # 하루 목표 개수: 5~6개
-    if any(count < 5 for count in day_counts.values()):
-        issues.append("일정이 너무 적음 (목표: 하루 5~6개)")
+        if not is_support:
+            core_tasks.append(task)
 
-    if any(count > 6 for count in day_counts.values()):
-        issues.append("일정이 너무 많음 (목표: 하루 5~6개)")
+    core_count = len(core_tasks)
 
-    # 휴식/여유 시간 포함 여부
+    # 🔥 전체 블록 수 기준 (9~10개 권장)
+    if total_tasks < 8:
+        issues.append("전체 일정 블록이 너무 적음")
+    elif total_tasks > 11:
+        issues.append("전체 일정 블록이 너무 많음")
+    elif total_tasks == 8:
+        issues.append("전체 일정 블록이 다소 적음")
+    elif total_tasks == 11:
+        issues.append("전체 일정 블록이 다소 많음")
+
+    # 🔥 핵심 활동 수 기준
+    if core_count < 5:
+        issues.append("핵심 활동이 너무 적음")
+    elif core_count > 8:
+        issues.append("핵심 활동이 너무 많음")
+
+    # 휴식 포함 여부
     has_break = any(
-        "휴식" in task.get("activity", "")
-        or "break" in task.get("activity", "").lower()
-        or "여유" in task.get("activity", "")
+        any(keyword.lower() in task.get("activity", "").lower()
+            for keyword in ["휴식", "쉬는", "break", "여유", "카페", "식사"])
         for task in tasks
     )
 
     if not has_break:
         issues.append("휴식 또는 여유 시간이 없음")
 
-    # 활동 설명이 너무 긴지
+    # 활동 설명 길이
     for task in tasks:
         activity = task.get("activity", "")
         if len(activity) > 60:
             issues.append("활동 설명이 너무 김")
             break
 
-    # 중복 시간대 체크
+    # 중복 시간
     seen_times = set()
     for task in tasks:
         time_slot = task.get("time", "")
@@ -57,8 +65,35 @@ def evaluate_plan(plan: dict):
             break
         seen_times.add(time_slot)
 
-    # 점수 계산
-    score = 100 - len(issues) * 20
-    score = max(score, 0)
+    # 🔥 점수 계산
+    score = 100
 
+    for issue in issues:
+        if "일정이 비어 있음" in issue:
+            score -= 80
+        elif "전체 일정 블록이 너무 적음" in issue:
+            score -= 20
+        elif "전체 일정 블록이 너무 많음" in issue:
+            score -= 20
+        elif "전체 일정 블록이 다소 적음" in issue:
+            score -= 10
+        elif "전체 일정 블록이 다소 많음" in issue:
+            score -= 10
+        elif "핵심 활동이 너무 적음" in issue:
+            score -= 15
+        elif "핵심 활동이 너무 많음" in issue:
+            score -= 15
+        elif "휴식 또는 여유 시간이 없음" in issue:
+            score -= 15
+        elif "활동 설명이 너무 김" in issue:
+            score -= 5
+        elif "중복 시간대가 있음" in issue:
+            score -= 25
+
+    score = max(score, 0)
+    if not issues and score == 100:
+        score = 95
+    if issues and score > 90:
+        score = 90
+        
     return score, issues
